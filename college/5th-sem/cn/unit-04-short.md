@@ -706,15 +706,28 @@ The **additional new data currently allowed** is this limit minus data already o
 
 ### Solved example
 
-Given:
+**Given:**
 
-\[
-rwnd=12,000\text{ bytes},\quad cwnd=8,000\text{ bytes}
-\]
+- Receiver Window (rwnd) = 12,000 bytes
+- Congestion Window (cwnd) = 8,000 bytes
 
-\[
-\min(12,000,8,000)=8,000\text{ bytes}
-\]
+**Formula:**
+
+$$
+\text{Effective Sending Limit}=\min(rwnd,cwnd)
+$$
+
+**Calculation:**
+
+$$
+=\min(12,000,8,000)
+$$
+
+$$
+=8,000\text{ bytes}
+$$
+
+**Final Answer:** The maximum amount of outstanding data is **8,000 bytes**.
 
 So at most 8,000 bytes may be outstanding. If 3,000 bytes are already outstanding, at most 5,000 more bytes may be sent (assuming no other limit applies).
 
@@ -726,19 +739,42 @@ So at most 8,000 bytes may be outstanding. If 3,000 bytes are already outstandin
 - Window scaling is negotiated during connection establishment; both endpoints must offer it in their SYN segments for scaling to be used.
 - The scale shift is at most **14**.
 
-Formula:
+### TCP Window Scaling Formula
 
-\[
-\boxed{\text{Effective advertised window}=\text{16-bit field}\times2^n}
-\]
+**Formula:**
 
-where `n` is the negotiated shift count (0 to 14).
+$$
+\boxed{\text{Effective Advertised Window}=\text{16-bit Window Field}\times2^n}
+$$
 
-**Solved example:** Window field = 10,000; shift count `n=3`.
+Where:
+- `16-bit Window Field` = Window value in the TCP header.
+- `n` = Negotiated window scale shift count (0 to 14).
+- Window scaling is negotiated during TCP connection establishment.
 
-\[
-10,000\times2^3=10,000\times8=80,000\text{ bytes}
-\]
+### Solved Example
+
+**Given:**
+- Window Field = 10,000
+- Shift Count (`n`) = 3
+
+**Calculation:**
+
+$$
+W=10,000\times2^3
+$$
+
+$$
+=10,000\times8
+$$
+
+$$
+=80,000\text{ bytes}
+$$
+
+**Final Answer:** Effective Advertised Window = **80,000 bytes**.
+
+---
 
 ## 10.7 Zero-window condition and persist probing
 
