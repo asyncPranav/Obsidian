@@ -1,10 +1,8 @@
+
+---
+
 # **UNIT 04 – TRANSPORT, SESSION & PRESENTATION LAYERS**
 
-Computer Networks · University Examination Notes · 7 Hours
-
-Obsidian-compatible Markdown · Exam-focused · Complete syllabus coverage
-
-**Tags:** `#computer-networks` `#unit-04` `#transport-layer` `#session-layer` `#presentation-layer` `#exam-notes`
 
 # **1. EXAMINATION PRIORITY**
 
