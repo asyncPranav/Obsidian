@@ -1065,31 +1065,64 @@ BDP = 1,000,000 bits = 125,000 bytes.
 | `cwnd` | Congestion Window |
 | MSL | Maximum Segment Lifetime |
 
-## Formulas
+## Important Formulas
 
-\[
-CR=\frac{\text{Original size}}{\text{Compressed size}}
-\]
+### 1. Compression Ratio (CR)
 
-\[
-\text{Saving (\%)}=\frac{\text{Original}-\text{Compressed}}{\text{Original}}\times100
-\]
+$$
+CR=\frac{\text{Original Size}}{\text{Compressed Size}}
+$$
 
-\[
-\text{Effective outstanding-data limit}=\min(rwnd,cwnd)
-\]
+### 2. Percentage Space Saved
 
-\[
-\text{Scaled receive window}=\text{Window field}\times2^n
-\]
+$$
+\text{Saving (\%)}=
+\frac{\text{Original Size}-\text{Compressed Size}}
+{\text{Original Size}}\times100
+$$
 
-\[
-BDP=Bandwidth\times RTT
-\]
+### 3. TCP Effective Outstanding-Data Limit
 
-\[
-E(x)=(x+k)\bmod26,\qquad D(x)=(x-k)\bmod26
-\]
+$$
+\boxed{\text{Effective Limit}=\min(rwnd,cwnd)}
+$$
+
+### 4. TCP Window Scaling
+
+$$
+\boxed{\text{Scaled Receive Window}=\text{Window Field}\times2^n}
+$$
+
+Where `n` is the negotiated shift count (0 to 14).
+
+### 5. Bandwidth-Delay Product (BDP)
+
+$$
+\boxed{BDP=Bandwidth\times RTT}
+$$
+
+**Note:** Use bandwidth in bits/second and RTT in seconds. Divide the result by 8 to convert bits into bytes.
+
+### 6. Caesar Cipher
+
+**Encryption:**
+
+$$
+E(x)=(x+k)\bmod26
+$$
+
+**Decryption:**
+
+$$
+D(x)=(x-k)\bmod26
+$$
+
+Where:
+- `x` = Alphabet position (A = 0, B = 1, ..., Z = 25).
+- `k` = Fixed shift key.
+
+
+---
 
 ## Protocols, techniques and algorithms
 
