@@ -458,25 +458,28 @@ Examples:
 
 **Compression ratio**
 
-\[
+$$
 CR=\frac{\text{Original size}}{\text{Compressed size}}
-\]
+$$
 
 **Percentage space saved**
 
-\[
-\text{Saving (\%)}=\frac{\text{Original size}-\text{Compressed size}}{\text{Original size}}\times100
-\]
+$$
+\text{Saving (\%)}=
+\frac{\text{Original size}-\text{Compressed size}}
+{\text{Original size}}\times100
+$$
 
 **Solved example:** A 1200 KB file is compressed to 300 KB.
 
-\[
+$$
 CR=\frac{1200}{300}=4:1
-\]
+$$
 
-\[
-\text{Saving}=\frac{1200-300}{1200}\times100=75\%
-\]
+$$
+\text{Saving}=
+\frac{1200-300}{1200}\times100=75\%
+$$
 
 **Answer:** Compression ratio = 4:1; space saved = 75%.
 
