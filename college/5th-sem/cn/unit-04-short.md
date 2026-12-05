@@ -1,965 +1,1019 @@
+---
+title: "Unit 04 - Transport, Session and Presentation Layers"
+subject: "Software Engineering"
+unit: "04"
+syllabus: "Transport Layer design issues and connection management; Session Layer design issues and RPC; Presentation Layer design issues, data compression and cryptography; TCP window management."
+tags:
+  - computer-networks
+  - unit-04
+  - exam-notes
+  - transport-layer
+status: exam-preparation
+---
+
+# Unit 04 – Transport, Session and Presentation Layers
+
+> [!abstract] Exam focus
+> These notes follow the given syllabus. Priority is based on the amount of explanation, diagrams and problem-solving that each topic supports; it is **not** a prediction of guaranteed examination questions.
+
+## 1. Examination priorities
+
+### Priority 1 – Very Important
+
+| Topic | Prepare thoroughly |
+|---|---|
+| TCP connection management | Three-way handshake, four-segment termination, sequence/ACK numbers, TIME-WAIT |
+| TCP window management | Sliding window, byte-oriented sequence numbers, `rwnd`, `cwnd`, zero window, window scaling |
+| Remote Procedure Call (RPC) | Architecture, client/server stubs, marshalling, unmarshalling, working |
+| Data compression | Lossless vs lossy; RLE, Huffman coding, LZW; compression numericals |
+| Cryptography | Plaintext/ciphertext, encryption/decryption, symmetric and asymmetric keys, hashing and digital signatures |
+
+### Priority 2 – Important
+
+| Topic | Prepare properly |
+|---|---|
+| Transport Layer design issues | Addressing, multiplexing, buffering, flow/error control, connection setup/release, crash recovery |
+| Session Layer design issues | Dialog control, token management, synchronization/checkpoints, session release |
+| Presentation Layer design issues | Translation, syntax/format representation, compression, encryption/decryption |
+
+### Priority 3 – Additional
+
+- TCP vs UDP.
+- Half-duplex vs full-duplex dialog.
+- RPC binding and remote-call failure behaviour.
+- Caesar cipher; substitution vs transposition.
+- TCP zero-window persist probing.
+- Silly Window Syndrome, Nagle's algorithm and Clark's solution.
+
+### What to practise
+
+- **Diagrams:** TCP three-way handshake; TCP connection termination; RPC architecture; compression/decompression; encryption/decryption; TCP sliding window; zero-window operation.
+- **Comparisons:** TCP vs UDP; Transport vs Session Layer; lossless vs lossy compression; symmetric vs asymmetric cryptography; `rwnd` vs `cwnd`; connection establishment vs release.
+- **Formulas/numericals:** Compression ratio; percentage space saved; Huffman average code length; Caesar cipher; effective TCP window; bandwidth-delay product; window scaling.
 
 ---
 
-# **UNIT 04 – TRANSPORT, SESSION & PRESENTATION LAYERS**
+# 2. Transport Layer
 
+## 2.1 Definition
 
-# **1. EXAMINATION PRIORITY**
+The **Transport Layer is Layer 4 of the OSI model. It provides end-to-end, process-to-process communication between application processes running on different hosts.** It uses port numbers to identify application endpoints and may provide segmentation, reassembly, flow control and error control.
 
-Prepare topics according to their conceptual importance and potential for long-answer questions. These are study priorities, not predictions of guaranteed questions.
-
-## **Priority 1 – Very Important**
-
-|Topic|What to prepare|
-|---|---|
-|TCP Connection Management|Three-way handshake, four-way termination, diagrams|
-|TCP Window Management|Sliding window, rwnd, cwnd, zero window, window scaling|
-|Remote Procedure Call (RPC)|Architecture, stubs, marshalling, working|
-|Data Compression|Lossless, lossy, RLE, Huffman, LZW|
-|Cryptography|Encryption, decryption, symmetric and asymmetric techniques|
-
-## **Priority 2 – Important**
-
-|Topic|What to prepare|
-|---|---|
-|Transport Layer Design Issues|Addressing, buffering, flow control, error control, multiplexing|
-|Session Layer Design Issues|Dialog control, token management, synchronization|
-|Presentation Layer Design Issues|Translation, formatting, compression, encryption|
-|TCP Window Control|Flow control, receiver window and congestion window|
-
-## **Priority 3 – Additional**
-
-- TCP vs UDP.
-    
-- TIME-WAIT state and connection release.
-    
-- RPC marshalling and unmarshalling.
-    
-- Classical cryptography: substitution and transposition.
-    
-- Caesar cipher.
-    
-- Hashing and digital signatures.
-    
-- Nagle's algorithm and Clark's solution.
-    
-- Silly Window Syndrome.
-    
-- TCP persist timer.
-    
-
-## **Important diagrams to practise**
-
-1. TCP three-way handshake.
-    
-2. TCP four-way connection termination.
-    
-3. RPC architecture.
-    
-4. Lossless and lossy compression.
-    
-5. Encryption and decryption.
-    
-6. TCP sliding-window mechanism.
-    
-7. TCP zero-window operation.
-    
-
-## **Important comparisons**
-
-- TCP vs UDP.
-    
-- Transport Layer vs Session Layer.
-    
-- Lossless vs Lossy Compression.
-    
-- Symmetric vs Asymmetric Cryptography.
-    
-- Receiver Window vs Congestion Window.
-    
-- TCP connection establishment vs termination.
-    
-
-## **Important numericals**
-
-- Compression ratio.
-    
-- Percentage of space saved.
-    
-- Run-Length Encoding.
-    
-- Huffman coding.
-    
-- Caesar cipher.
-    
-- TCP effective window size.
-    
-- Bandwidth-Delay Product (BDP).
-    
-
-# **2. TRANSPORT LAYER**
-
-## **2.1 Definition**
-
-The **Transport Layer is Layer 4 of the OSI model**. It provides end-to-end, process-to-process communication between applications running on different computers.
-
-It is responsible for delivering data to the correct application and provides services such as segmentation, reassembly, flow control and error control.
-
-### **Position in OSI Model**
-
-```
-┌─────────────────────────────┐
-│ 7. Application Layer        │
-├─────────────────────────────┤
-│ 6. Presentation Layer       │
-├─────────────────────────────┤
-│ 5. Session Layer            │
-├═════════════════════════════┤
-│ 4. Transport Layer          │ ← Current topic
-├─────────────────────────────┤
-│ 3. Network Layer            │
-├─────────────────────────────┤
-│ 2. Data Link Layer          │
-├─────────────────────────────┤
-│ 1. Physical Layer           │
-└─────────────────────────────┘
+```text
+OSI model
++--------------------------+
+| 7. Application            |
+| 6. Presentation           |
+| 5. Session                |
+| 4. Transport   <----------| Current topic
+| 3. Network                |
+| 2. Data Link              |
+| 1. Physical               |
++--------------------------+
 ```
 
-## **2.2 Functions of Transport Layer**
+**Transport-layer data unit:** TCP segment (TCP) or UDP datagram (UDP).
 
-1. **Process-to-process delivery:** Delivers data to the correct application using port numbers.
-    
-2. **Segmentation and reassembly:** Divides large data into smaller segments and reconstructs the original data at the receiver.
-    
-3. **Connection control:** Establishes, maintains and terminates connections in connection-oriented communication.
-    
-4. **Flow control:** Prevents a fast sender from overwhelming a slow receiver.
-    
-5. **Error control:** Handles lost, damaged and duplicate segments using acknowledgements, sequence numbers and retransmissions.
-    
-6. **Multiplexing and demultiplexing:** Allows multiple applications to use transport services simultaneously.
-    
-7. **Congestion control:** Regulates data transmission according to network congestion conditions.
-    
-8. **Buffering:** Temporarily stores data before transmission or after reception.
-    
+## 2.2 Main functions
 
-### **Working Diagram**
+1. **Process-to-process delivery:** Uses port numbers to deliver data to the correct application process.
+2. **Segmentation and reassembly:** Divides application data into smaller units and reconstructs the data at the receiver.
+3. **Connection control:** Establishes and releases a connection for connection-oriented service such as TCP.
+4. **Flow control:** Prevents a sender from overwhelming the receiving application/buffer.
+5. **Error control:** Uses mechanisms such as checksums, sequence numbers, acknowledgements and retransmission (TCP) to handle transmission errors and loss.
+6. **Multiplexing/demultiplexing:** Allows many applications to share transport services and directs received data to the correct socket/application.
+7. **Congestion control:** TCP regulates the amount of outstanding data according to network congestion.
 
-```
-             SENDER
-                |
-                v
-         Application Data
-                |
-                v
-         Transport Layer
-                |
-           Segmentation
-                |
-                v
-             Segments
-                |
-                v
-              NETWORK
-                |
-                v
-             RECEIVER
-                |
-                v
-         Transport Layer
-                |
-            Reassembly
-                |
-                v
-          Original Data
-```
+## 2.3 TCP and UDP
 
-## **2.3 Transport Layer Protocols**
-
-The two major transport protocols are TCP and UDP.
-
-|Feature|TCP|UDP|
+| Feature | TCP | UDP |
 |---|---|---|
-|Full form|Transmission Control Protocol|User Datagram Protocol|
-|Connection|Connection-oriented|Connectionless|
-|Reliability|Reliable, ordered delivery|No delivery or ordering guarantee|
-|Acknowledgement|Uses ACKs|No built-in TCP-style ACKs|
-|Retransmission|Supported|Not provided by UDP itself|
-|Flow control|Available|No built-in TCP-style flow control|
-|Congestion control|Available|No built-in TCP-style congestion control|
-|Overhead|Higher|Lower|
-|Examples|Web connections, email, file transfer|DNS queries, real-time communication|
+| Service | Connection-oriented | Connectionless |
+| Delivery | Reliable, ordered byte stream | Best-effort datagram service; no delivery/order guarantee |
+| Acknowledgements/retransmission | TCP provides them | Not built into UDP |
+| Flow control | Yes | No TCP-style flow control |
+| Congestion control | Yes | No built-in TCP-style congestion control; applications must behave responsibly |
+| Common uses | Web connections, email transfer, file transfer | DNS, voice/video and other real-time applications |
 
-**Exam point:** TCP provides reliable and ordered communication, whereas UDP provides a simpler connectionless transport service.
+> [!important] Remember
+> TCP is a reliable, connection-oriented byte-stream protocol. UDP is a connectionless, message-oriented protocol with lower overhead but no built-in reliability or ordering.
 
-# **3. TRANSPORT LAYER – DESIGN ISSUES**
+---
 
-## **3.1 Definition**
+# 3. Transport Layer – Design Issues
 
-Transport Layer design issues are the important problems and requirements considered while designing transport services to provide efficient and reliable communication between application processes.
+## 3.1 Definition
 
-## **3.2 Major Design Issues**
+**Transport-layer design issues are the problems and requirements that must be addressed to provide correct, efficient and reliable communication between application processes on different hosts.**
 
-### **1. Addressing**
+## 3.2 Main design issues
 
-The Transport Layer uses **port numbers** to identify application processes on a computer.
+1. **Addressing:** A host may run many applications. Port numbers identify the sending and receiving application endpoints. An IP address identifies the host/interface; a port identifies the transport endpoint on that host.
+2. **Connection establishment:** A connection-oriented protocol must establish a connection and synchronise sequence-number state before normal data transfer.
+3. **Connection release:** Both directions of a full-duplex connection must be closed without accidentally losing data still being transmitted.
+4. **Flow control and buffering:** The sender must not transmit more data than the receiver can buffer and process. Buffers temporarily store outgoing and incoming data.
+5. **Error control:** Lost, corrupted, duplicated or out-of-order data must be detected and handled. TCP uses checksums, sequence numbers, acknowledgements and retransmission.
+6. **Multiplexing/demultiplexing:** Several application processes may use the transport layer simultaneously; incoming segments must be delivered to the correct endpoint.
+7. **Crash recovery:** A host or network failure may leave the two endpoints uncertain about which data or operations completed. Sequence numbers, timers and connection-state handling reduce ambiguity, but cannot make every distributed failure unambiguous.
+
+| Design issue | Purpose |
+|---|---|
+| Addressing | Identify application endpoints |
+| Establishment/release | Start and end communication safely |
+| Flow control | Protect the receiver |
+| Error control | Handle loss, corruption and duplicates |
+| Multiplexing | Support concurrent applications |
+| Buffering | Absorb speed differences |
+| Crash recovery | Handle endpoint/network failures |
+
+---
+
+# 4. TCP Connection Management
+
+## 4.1 Connection establishment – three-way handshake
+
+**Definition:** The TCP three-way handshake is the procedure used by two endpoints to establish a connection and synchronise their initial sequence numbers.
+
+### Diagram
+
+```text
+        CLIENT                              SERVER
+          |                                   |
+          | -------- SYN, Seq = x ----------> |
+          |                                   |
+          | <--- SYN + ACK, Seq = y, Ack=x+1 |
+          |                                   |
+          | -------- ACK, Ack = y+1 --------> |
+          |                                   |
+          |          CONNECTION ESTABLISHED   |
+```
+
+### Steps
+
+1. **SYN:** The client sends a SYN segment with its initial sequence number `x`.
+2. **SYN + ACK:** The server acknowledges `x` with acknowledgement `x+1` and sends its own initial sequence number `y`.
+3. **ACK:** The client acknowledges the server's SYN with acknowledgement `y+1`.
+
+The connection enters the **ESTABLISHED** state and data transfer can proceed.
+
+> [!important] Sequence-number fact
+> SYN consumes one sequence-number position. Therefore, the acknowledgement is the peer's initial sequence number plus one. ACK by itself does not consume sequence-number space.
+
+### Why three steps?
+
+- Confirms that both endpoints can send and receive.
+- Synchronises each endpoint's initial sequence number.
+- Helps reject old duplicate connection requests and reduces the chance of creating a false connection.
+
+## 4.2 Connection termination – normal close
+
+TCP is full-duplex, so each direction is closed independently. A normal close commonly uses four segments.
+
+```text
+        CLIENT                              SERVER
+          |                                   |
+          | ------------- FIN --------------> |
+          |                                   |
+          | <------------ ACK --------------- |
+          |                                   |
+          | <------------ FIN --------------- |
+          |                                   |
+          | ------------- ACK --------------> |
+          |                                   |
+          |              CLOSED               |
+```
+
+### Steps
+
+1. One endpoint sends **FIN** to say it has no more data to send.
+2. The peer sends **ACK**. It may still send remaining data in the opposite direction.
+3. When ready, the peer sends its own **FIN**.
+4. The first endpoint sends the final **ACK**.
+
+FIN consumes one sequence-number position. The active closer normally waits in **TIME-WAIT** for 2 × MSL (Maximum Segment Lifetime) before fully closing, so delayed duplicates can expire and the final ACK can be retransmitted if necessary.
+
+### Important exceptions
+
+- FIN/ACK may be combined in one segment, so an actual trace need not always show exactly four separate packets.
+- TCP supports a **half-close**: one direction can be closed while the other direction continues sending.
+- An abortive close may use **RST** rather than the normal FIN exchange.
+
+## 4.3 Establishment vs termination
+
+| Establishment | Termination |
+|---|---|
+| Opens a TCP connection | Closes a TCP connection |
+| Normally three segments | Normally four segments |
+| SYN, SYN-ACK, ACK | FIN, ACK, FIN, ACK |
+| Synchronises initial sequence numbers | Closes each direction independently |
+
+---
+
+# 5. Session Layer – Design Issues
+
+## 5.1 Definition
+
+**The Session Layer is Layer 5 of the OSI model. It establishes, manages, synchronises and terminates logical communication sessions between applications.**
+
+A session is an organised dialogue or exchange between two application processes.
+
+## 5.2 Functions/design issues
+
+1. **Session establishment:** Starts a logical session between the communicating applications and negotiates session parameters.
+2. **Dialog control:** Coordinates which side may transmit and whether communication is half-duplex or full-duplex.
+3. **Token management:** Uses tokens to control access to operations that should not be performed by both sides simultaneously.
+4. **Synchronization:** Inserts checkpoints (synchronisation points) into a long data exchange.
+5. **Activity management:** Divides a session into logical activities, allowing the applications to manage separate units of work.
+6. **Exception handling/recovery:** Helps report interruptions and resume from an agreed checkpoint where the application and protocol support it.
+7. **Session release:** Ends the session in an orderly way.
+
+### Dialog control
+
+- **Half-duplex:** Data travels in one direction at a time.
+- **Full-duplex:** Both sides can transmit simultaneously.
+
+```text
+Half-duplex:  A --------> B   (then B --------> A)
+Full-duplex:  A <--------> B   (both directions together)
+```
+
+### Synchronization/checkpoint example
+
+```text
+File transfer:
+Pages 1–100    -> Checkpoint 1
+Pages 101–200  -> Checkpoint 2
+Pages 201–300  -> Checkpoint 3
+                         |
+                       Failure
+                         |
+             Resume from last valid checkpoint
+```
+
+Checkpoints reduce the amount of work that must be repeated after an interruption. Actual recovery depends on application and protocol support.
+
+---
+
+# 6. Remote Procedure Call (RPC)
+
+## 6.1 Definition
+
+**Remote Procedure Call (RPC) is a mechanism that allows a program to request the execution of a procedure on another computer using a call-like interface.** It hides much of the message-passing detail from the application programmer.
+
+Example: A client calls `add(10, 20)`; a server executes the procedure and returns `30`.
+
+## 6.2 RPC architecture
+
+```text
+             CLIENT MACHINE
++-----------------------------------+
+| Client application                |
+|        |                          |
+|        v                          |
+|     Client stub                   |
+|        |  (marshalling)            |
++--------|--------------------------+
+         |
+         | Request / reply messages
+=========|========== NETWORK =======
+         |
++--------|--------------------------+
+|        v                          |
+|     Server stub                   |
+|        |  (unmarshalling)          |
+|        v                          |
+|     Server procedure              |
+|                                   |
++-----------------------------------+
+```
+
+## 6.3 Working/steps
+
+1. The client program calls the client stub as if calling a local procedure.
+2. The **client stub** collects the procedure identifier and arguments.
+3. **Marshalling** converts the arguments into a standard transferable representation.
+4. The RPC runtime sends the request to the server.
+5. The **server stub** receives the request and performs **unmarshalling**.
+6. The server stub invokes the actual server procedure.
+7. The procedure executes and returns a result to the server stub.
+8. The server stub marshals the result and sends the reply.
+9. The client stub unmarshals the result and returns it to the client program.
+
+## 6.4 Important terms
+
+- **Client stub:** Local representative of the remote procedure on the client side.
+- **Server stub:** Receives the request and invokes the server procedure.
+- **Marshalling:** Packing arguments/results into a transferable format.
+- **Unmarshalling:** Reconstructing arguments/results from the received representation.
+- **Binding:** Finding the remote service and its communication endpoint.
+
+## 6.5 Advantages and limitations
+
+**Advantages**
+- Simplifies distributed application programming.
+- Hides low-level message exchange.
+- Encourages modularity and reuse of services.
+
+**Limitations**
+- A remote call is slower than a local call.
+- Calls can fail because of network or server failures.
+- Data types/representations must be compatible.
+- Timeouts do not prove that the server did not execute the operation; retrying may cause duplicate execution unless the design handles it.
+
+> [!important] Accuracy point
+> RPC is commonly taught with the Session Layer because it supports remote interactions, but practical RPC frameworks are generally implemented at the application level. A network timeout cannot always tell the client whether the remote procedure completed.
+
+---
+
+# 7. Presentation Layer – Design Issues
+
+## 7.1 Definition
+
+**The Presentation Layer is Layer 6 of the OSI model. It ensures that information exchanged by applications is represented in a form that the receiving system can interpret.**
+
+## 7.2 Main functions/design issues
+
+1. **Data translation/representation:** Converts between different data representations, character encodings and byte orders.
+2. **Data formatting/serialization:** Represents structured data in an agreed transfer format.
+3. **Data compression:** Reduces the number of bits needed to represent information.
+4. **Encryption:** Converts readable information into protected ciphertext.
+5. **Decryption:** Converts ciphertext back into readable information for an authorised recipient.
+
+### Abstract syntax and transfer syntax
+
+- **Abstract syntax:** The logical structure and meaning of the data, independent of its encoding.
+- **Transfer syntax:** The actual encoding used to exchange the data.
+
+The sender and receiver must use compatible representations to interpret the information correctly.
+
+```text
+SENDER                                      RECEIVER
+Application data                            Application data
+      |                                           ^
+      v                                           |
+Presentation: format / encode / compress / encrypt
+      |                                           ^
+      v                                           |
+====================== Network ===================
+      |                                           ^
+      v                                           |
+Presentation: decrypt / decompress / decode
+```
+
+---
+
+# 8. Data Compression Techniques
+
+## 8.1 Definition
+
+**Data compression is the process of representing data using fewer bits, thereby reducing its storage size or transmission requirement.**
+
+Two main categories are used.
+
+## 8.2 Lossless compression
+
+**Lossless compression reduces data size without losing information; the original data can be reconstructed exactly.**
+
+### A. Run-Length Encoding (RLE)
+
+RLE replaces consecutive repetitions of a symbol with the symbol and its count.
 
 Example:
 
-```
-IP Address : Port Number
-
-192.168.1.5 : 443
-```
-
-- IP address identifies the host/interface.
-    
-- Port number identifies the application endpoint.
-    
-
-### **2. Connection Establishment**
-
-In connection-oriented communication, a logical connection must be established before data transmission.
-
-It synchronizes sequence numbers and communication parameters.
-
-### **3. Connection Release**
-
-The connection must be terminated properly after communication is completed.
-
-### **4. Flow Control**
-
-Controls the sender's transmission rate so that the receiver is not overloaded.
-
-### **5. Error Control**
-
-Handles transmission problems such as:
-
-- Lost segments.
-    
-- Damaged segments.
-    
-- Duplicate segments.
-    
-- Out-of-order data.
-    
-
-### **6. Multiplexing and Demultiplexing**
-
-**Multiplexing:** Allows multiple applications to share transport services.
-
-**Demultiplexing:** Delivers incoming data to the correct application using port information.
-
-### **7. Buffering**
-
-Temporarily stores data before transmission or after reception.
-
-It helps manage differences between the speed of sending and receiving applications.
-
-### **8. Crash Recovery**
-
-Handles unexpected failures such as system crashes or interrupted connections.
-
-For example, after a failure, the communicating systems must deal with uncertainty about whether previously transmitted data was received or processed.
-
-### **Quick Revision**
-
-|Design Issue|Purpose|
-|---|---|
-|Addressing|Identify applications|
-|Connection establishment|Start communication|
-|Connection release|Terminate communication|
-|Flow control|Protect receiver|
-|Error control|Handle transmission errors|
-|Multiplexing|Support multiple applications|
-|Buffering|Temporarily store data|
-|Crash recovery|Handle failures|
-
-# **4. CONNECTION MANAGEMENT**
-
-## **4.1 Definition**
-
-**Connection management is the process of establishing, maintaining and terminating a logical connection between two communicating transport-layer endpoints.**
-
-TCP connection management mainly involves:
-
-```
-       Connection Management
-                 |
-        ┌────────┼────────┐
-        v        v        v
-    Establish  Maintain  Release
-    Connection Connection Connection
+```text
+Original:    AAAAA BBB CC
+Compressed:  5A 3B 2C
 ```
 
-TCP uses a three-way handshake for connection establishment and normally a four-segment exchange for graceful connection termination.
+- Simple and effective when long runs of identical symbols occur.
+- May provide little benefit or even increase size when repetition is rare.
 
-## **4.2 TCP Connection Establishment – Three-Way Handshake**
+### B. Huffman coding
 
-### **Definition**
+Huffman coding is a lossless, variable-length coding method. Frequent symbols receive shorter codes; less frequent symbols receive longer codes. The codes are prefix-free, so one code is not the prefix of another.
 
-A **three-way handshake** is the TCP connection-establishment process in which the client and server exchange SYN, SYN-ACK and ACK segments to establish a connection and synchronize their initial sequence numbers.
+**Steps**
+1. Count the frequency of every symbol.
+2. Create one leaf node for each symbol, labelled with its frequency.
+3. Repeatedly combine the two lowest-frequency nodes into a parent whose frequency is their sum.
+4. Continue until one tree remains.
+5. Label branches 0 and 1; read the path from root to leaf to obtain each code.
 
-### **Diagram**
+**Small example**
 
-```
-        CLIENT                    SERVER
-           |                         |
-           |                         |
-           |-------- SYN ----------->|
-           |                         |
-           |<------ SYN + ACK -------|
-           |                         |
-           |-------- ACK ----------->|
-           |                         |
-           |                         |
-           |  CONNECTION ESTABLISHED |
-```
+| Symbol | Frequency |
+|---|---:|
+| A | 5 |
+| B | 2 |
+| C | 1 |
 
-### **Three Steps**
+Combine C(1) and B(2) to make node 3; combine node 3 with A(5) to make root 8.
 
-**Step 1: SYN**
+One valid assignment is A=`0`, C=`10`, B=`11` (left/right labels can be swapped and still be valid).
 
-The client sends a SYN segment to request a connection.
+Weighted bits = `(5 × 1) + (2 × 2) + (1 × 2) = 11` bits for 8 symbols.
 
-It also sends its initial sequence number.
+Average code length:
 
-Example:
+\[
+L_{avg}=\frac{11}{8}=1.375\text{ bits/symbol}
+\]
 
-```
-Client → Server
+### C. LZW (Lempel–Ziv–Welch)
 
-SYN = 1
-Sequence Number = 1000
-```
-
-**Step 2: SYN + ACK**
-
-The server responds with SYN + ACK.
-
-It acknowledges the client's sequence number and sends its own initial sequence number.
-
-```
-Server → Client
-
-SYN = 1
-ACK = 1
-Sequence Number = 5000
-Acknowledgement = 1001
-```
-
-**Step 3: ACK**
-
-The client acknowledges the server's sequence number.
-
-```
-Client → Server
-
-ACK = 1
-Acknowledgement = 5001
-```
-
-The TCP connection is now established.
-
-> **Important:** SYN consumes one sequence-number position. This is why the acknowledgement number increases by one.
-
-## **4.3 TCP Connection Termination – Four-Way Handshake**
-
-### **Definition**
-
-TCP connection termination is the process of closing the communication connection between two endpoints after data transmission is completed.
-
-TCP generally uses four steps because each direction of communication is closed independently.
-
-### **Diagram**
-
-```
-        CLIENT                    SERVER
-           |                         |
-           |                         |
-           |-------- FIN ----------->|
-           |                         |
-           |<------- ACK ------------|
-           |                         |
-           |<------- FIN ------------|
-           |                         |
-           |-------- ACK ----------->|
-           |                         |
-           |   CONNECTION CLOSED     |
-```
-
-### **Four Steps**
-
-1. **FIN:** Client sends FIN to indicate that it has finished sending data.
-    
-2. **ACK:** Server acknowledges the client's FIN.
-    
-3. **FIN:** Server sends its own FIN when it has finished sending data.
-    
-4. **ACK:** Client acknowledges the server's FIN.
-    
-
-The connection then completes the required TCP state transitions.
-
-### **TIME-WAIT State**
-
-The active closer generally enters the TIME-WAIT state before the connection is fully removed.
-
-Its purposes are:
-
-- To allow retransmission of the final ACK if required.
-    
-- To allow delayed segments from the old connection to expire.
-    
-
-In the traditional TCP model, TIME-WAIT lasts for **2 × Maximum Segment Lifetime (2MSL)**.
-
-### **Important Exception**
-
-TCP supports **half-close**. After one side sends FIN, the other side may continue sending data until it closes its own direction.
-
-FIN and ACK exchanges may sometimes be combined into fewer segments. Therefore, four-way termination describes the normal conceptual sequence, not an absolute packet count in every connection.
-
-## **4.4 Connection Establishment vs Connection Termination**
-
-|Establishment|Termination|
-|---|---|
-|Starts TCP connection|Closes TCP connection|
-|Three-way handshake|Normally four-segment exchange|
-|SYN, SYN-ACK, ACK|FIN, ACK, FIN, ACK|
-|Synchronizes sequence numbers|Closes both directions|
-|Occurs before data transfer|Occurs when communication ends|
-
-# **5. SESSION LAYER – DESIGN ISSUES**
-
-## **5.1 Definition**
-
-The **Session Layer is Layer 5 of the OSI model**. It establishes, manages, synchronizes and terminates communication sessions between applications.
-
-A session is a logical conversation between two communicating applications.
-
-## **5.2 Functions and Design Issues**
-
-### **1. Session Establishment**
-
-Creates a communication session between two applications.
-
-### **2. Session Maintenance**
-
-Maintains the session during communication.
-
-### **3. Session Termination**
-
-Properly terminates the session after communication is completed.
-
-### **4. Dialog Control**
-
-Controls the direction of communication between two devices.
-
-Two types are supported:
-
-**Half-Duplex:** Communication takes place in one direction at a time.
-
-**Full-Duplex:** Communication takes place in both directions simultaneously.
-
-```
-HALF-DUPLEX
-
-A ─────────→ B
-A ←───────── B
-
-One direction at a time
-
-
-FULL-DUPLEX
-
-A ←────────→ B
-
-Both directions simultaneously
-```
-
-### **5. Token Management**
-
-A token is used to control access to certain operations.
-
-It prevents both communicating parties from performing conflicting operations simultaneously.
-
-Example: Only the system holding a particular token can perform a specific shared operation.
-
-### **6. Synchronization**
-
-Introduces checkpoints during data transfer so communication can resume from a suitable point after a failure.
-
-### **7. Activity Management**
-
-Divides communication into logical activities or units of work and helps manage their progress.
-
-## **5.3 Session Layer Synchronization Example**
-
-Suppose a system is transferring a file containing 1,000 pages.
-
-It creates checkpoints after every 100 pages.
-
-```
-Pages 1–100       → Checkpoint 1
-Pages 101–200     → Checkpoint 2
-Pages 201–300     → Checkpoint 3
-Pages 301–400     → Checkpoint 4
-        |
-        v
-      FAILURE
-        |
-        v
-Resume from last checkpoint
-```
-
-This avoids restarting the entire transfer from the beginning.
-
-### **Quick Revision**
-
-|Design Issue|Explanation|
-|---|---|
-|Session establishment|Starts communication|
-|Dialog control|Manages communication direction|
-|Token management|Controls access to operations|
-|Synchronization|Creates checkpoints|
-|Activity management|Manages logical activities|
-|Session release|Ends the session|
-|Recovery|Supports restarting from a checkpoint|
-
-# **6. REMOTE PROCEDURE CALL (RPC)**
-
-## **6.1 Definition**
-
-**Remote Procedure Call (RPC) is a communication mechanism that allows a program on one computer to execute a procedure on another computer as if it were a local procedure call.**
-
-It hides low-level network communication details from the programmer.
-
-### **Example**
-
-Suppose Computer A wants to calculate the sum of two numbers using a function located on Computer B.
-
-The client calls:
-
-```
-result = add(10, 20);
-```
-
-The remote computer executes the procedure and returns:
-
-```
-result = 30
-```
-
-## **6.2 RPC Architecture**
-
-```
-          CLIENT COMPUTER
-       ┌───────────────────┐
-       │ Client Application│
-       └─────────┬─────────┘
-                 |
-                 v
-       ┌───────────────────┐
-       │   Client Stub     │
-       └─────────┬─────────┘
-                 |
-             Marshalling
-                 |
-                 v
-       ┌───────────────────┐
-       │ Network/Transport │
-       └─────────┬─────────┘
-                 |
-                 v
-       ┌───────────────────┐
-       │   Server Stub     │
-       └─────────┬─────────┘
-                 |
-            Unmarshalling
-                 |
-                 v
-       ┌───────────────────┐
-       │ Server Procedure  │
-       └───────────────────┘
-```
-
-## **6.3 Working of RPC**
-
-1. The client application calls a remote procedure.
-    
-2. The client stub receives the procedure call and its parameters.
-    
-3. **Marshalling** converts the parameters into a format suitable for transmission.
-    
-4. The request is sent over the network.
-    
-5. The server stub receives the request.
-    
-6. **Unmarshalling** reconstructs the original parameters.
-    
-7. The server procedure executes the requested operation.
-    
-8. The result is converted into a transferable format and sent back.
-    
-9. The client stub returns the result to the client application.
-    
-
-## **6.4 Important RPC Terms**
-
-|Term|Meaning|
-|---|---|
-|Client Stub|Local representative of the remote procedure|
-|Server Stub|Receives requests and passes parameters to the server procedure|
-|Marshalling|Converts parameters into a transferable representation|
-|Unmarshalling|Reconstructs received parameters|
-|Binding|Identifies and locates the remote service|
-
-## **6.5 Advantages**
-
-1. Simplifies distributed programming.
-    
-2. Hides low-level network communication.
-    
-3. Enables communication between different computers.
-    
-4. Supports modular programming and code reuse.
-    
-
-## **6.6 Disadvantages**
-
-1. Remote calls are slower than local function calls.
-    
-2. Network failures can interrupt communication.
-    
-3. Data-format differences can cause compatibility problems.
-    
-4. Timeouts and duplicate requests are difficult to handle.
-    
-5. Requires appropriate authentication and security.
-    
-
-> **Important:** A timeout does not necessarily mean that the remote operation failed. The server may have completed the operation but its response may have been lost. RPC systems therefore need suitable retry and duplicate-request handling.
-
-**Exam note:** RPC is commonly taught alongside the Session Layer because of its role in remote interactions, although practical RPC implementations generally operate as application-level mechanisms.
-
-# **7. PRESENTATION LAYER – DESIGN ISSUES**
-
-## **7.1 Definition**
-
-The **Presentation Layer is Layer 6 of the OSI model**. It is responsible for translating, formatting, compressing and encrypting data so that the receiving system can understand and process it correctly.
-
-It acts as a translator between different data representations.
-
-## **7.2 Main Functions / Design Issues**
-
-### **1. Data Translation**
-
-Converts data between different formats or representations.
-
-Example: Converting character encoding between ASCII and Unicode.
-
-### **2. Data Formatting**
-
-Ensures that data is represented in a format understood by the receiving system.
-
-Example: Handling different data representations or byte orders.
-
-### **3. Data Compression**
-
-Reduces data size to save storage space and transmission bandwidth.
-
-### **4. Data Encryption**
-
-Converts readable data into an unreadable form to protect it from unauthorized access.
-
-### **5. Data Decryption**
-
-Converts encrypted data back into its original readable form.
-
-### **Diagram**
-
-```
-             SENDER
-                |
-                v
-          Original Data
-                |
-                v
-       PRESENTATION LAYER
-                |
-     ┌──────────┼──────────┐
-     v          v          v
- Translation Compression Encryption
-     |          |          |
-     └──────────┼──────────┘
-                |
-                v
-             NETWORK
-                |
-                v
-             RECEIVER
-                |
-                v
-       PRESENTATION LAYER
-                |
-      Decryption / Decompression
-                |
-             Translation
-                |
-                v
-          Original Data
-```
-
-### **Important Terminology**
-
-- **Abstract Syntax:** Logical structure and meaning of information.
-    
-- **Transfer Syntax:** Actual representation used to encode information for communication.
-    
-
-# **8. DATA COMPRESSION TECHNIQUES**
-
-## **8.1 Definition**
-
-**Data compression is the process of reducing the size of data by representing information more efficiently or removing unnecessary redundancy.**
-
-### **Benefits**
-
-- Reduces storage requirements.
-    
-- Reduces transmission time.
-    
-- Saves network bandwidth.
-    
-
-## **8.2 Types of Data Compression**
-
-```
-             DATA COMPRESSION
-                    |
-          ┌─────────┴─────────┐
-          v                   v
-       LOSSLESS             LOSSY
-      COMPRESSION          COMPRESSION
-```
-
-## **8.3 Lossless Compression**
-
-### **Definition**
-
-**Lossless compression reduces data size without losing any original information. The original data can be reconstructed exactly after decompression.**
-
-### **A. Run-Length Encoding (RLE)**
-
-RLE replaces consecutive repeated symbols with a symbol and its repetition count.
-
-Example:
-
-```
-Original:
-AAAAABBBCC
-
-Compressed:
-5A3B2C
-```
-
-Instead of storing every repeated character individually, the technique stores the count and value.
-
-**Advantages:**
-
-- Simple to implement.
-    
-- Useful when data contains long sequences of repeated values.
-    
-
-**Disadvantage:**
-
-- May not reduce size when data has very little repetition.
-
-### **B. Huffman Coding**
-
-Huffman coding assigns shorter binary codes to frequently occurring symbols and longer codes to less frequent symbols.
-
-**Working Steps:**
-
-1. Calculate the frequency of each symbol.
-    
-2. Create individual nodes for each symbol.
-    
-3. Select the two nodes with the lowest frequencies.
-    
-4. Combine them into a new node whose frequency is their sum.
-    
-5. Repeat until one tree remains.
-    
-6. Assign binary codes by traversing the tree.
-    
-
-**Example:**
-
-|Character|Frequency|
-|---|---|
-|A|5|
-|B|2|
-|C|1|
-
-One possible Huffman tree:
-
-```
-             (8)
-            /   \
-          A(5)  (3)
-                / \
-              B(2) C(1)
-```
-
-One possible coding:
-
-|Character|Code|
-|---|---|
-|A|0|
-|B|10|
-|C|11|
-
-The most frequent character receives the shortest code.
-
-**Advantages:**
-
-- Lossless compression.
-    
-- Efficient for data with unequal symbol frequencies.
-    
-- Produces prefix-free codes.
-    
-
-**Disadvantage:**
-
-- Requires frequency information and storage or transmission of sufficient coding information.
-
-### **C. LZW (Lempel-Ziv-Welch)**
-
-LZW is a dictionary-based lossless compression technique.
-
-**Working:**
-
-1. Starts with an initial dictionary of symbols.
-    
-2. Finds repeated sequences in the input.
-    
-3. Adds new sequences to the dictionary.
-    
-4. Replaces repeated sequences with dictionary codes.
-    
-5. The receiver reconstructs the data using the dictionary.
-    
+LZW is a dictionary-based lossless technique. It builds a dictionary of repeated strings/sequences and replaces each recognised sequence with a dictionary code. The decoder rebuilds the same dictionary while reading the codes.
 
 **Example:** GIF traditionally uses LZW compression.
 
-## **8.4 Lossy Compression**
+## 8.3 Lossy compression
 
-### **Definition**
+**Lossy compression reduces data size by permanently discarding some information, usually information considered less noticeable or less important for the intended use. Exact reconstruction is not possible.**
 
-**Lossy compression reduces data size by permanently removing some information that is considered less important or less noticeable.**
+Examples:
 
-The original data cannot be recovered exactly after decompression.
+- **JPEG:** Common still-image compression; uses transform coding and quantisation.
+- **MP3:** Perceptual audio compression; removes information that is less audible.
+- **MPEG:** Family of standards for audio/video coding; video compression exploits spatial and temporal redundancy.
 
-### **A. JPEG**
+**Advantages:** Much smaller files; suitable for images, audio and video.
 
-- Commonly used for digital photographs.
-    
-- Uses transform-based image compression and quantization.
-    
-- Removes information that may be less noticeable to the human eye.
-    
+**Disadvantages:** Some information is permanently lost; excessive compression reduces quality.
 
-### **B. MPEG**
+## 8.4 Lossless vs lossy
 
-- Used for video compression.
-    
-- Reduces spatial and temporal redundancy.
-    
-- Reduces the size of video files.
-    
-
-### **C. MP3**
-
-- Used for audio compression.
-    
-- Uses perceptual audio coding.
-    
-- Removes audio information that is less perceptible to human hearing.
-    
-
-### **Advantages**
-
-- Produces smaller files.
-    
-- Saves storage space.
-    
-- Reduces transmission bandwidth.
-    
-- Useful for multimedia applications.
-    
-
-### **Disadvantages**
-
-- Some original information is permanently lost.
-    
-- Quality may decrease.
-    
-- Repeated compression can further reduce quality.
-    
-
-## **8.5 Lossless vs Lossy Compression**
-
-|Lossless|Lossy|
+| Lossless | Lossy |
 |---|---|
-|No information is lost|Some information is permanently lost|
-|Original data recovered exactly|Original data cannot be recovered exactly|
-|Often used for text and important files|Commonly used for multimedia|
-|Examples: ZIP, PNG, Huffman|Examples: JPEG, MP3, MPEG|
+| No original information is lost | Some information is permanently discarded |
+| Exact reconstruction possible | Exact reconstruction not possible |
+| Used where exact data matters | Used where reduced size is worth some quality loss |
+| Examples: RLE, Huffman, LZW, ZIP/PNG | Examples: JPEG, MP3, many MPEG codecs |
 
-## **8.6 Important Compression Formulas**
+## 8.5 Compression numericals
 
-**1. Compression Ratio**
+**Compression ratio**
 
-$$  
-CR=\frac}}  
-$$
+\[
+CR=\frac{\text{Original size}}{\text{Compressed size}}
+\]
 
-**2. Percentage Space Saved**
+**Percentage space saved**
 
-$$  
-Saving%=  
-\frac-\text}  
-}\times100  
-$$
+\[
+\text{Saving (\%)}=\frac{\text{Original size}-\text{Compressed size}}{\text{Original size}}\times100
+\]
 
-### **Solved Numerical**
+**Solved example:** A 1200 KB file is compressed to 300 KB.
 
-A file has an original size of 1000 KB. After compression, its size becomes 400 KB. Calculate the compression ratio and percentage of space saved.
+\[
+CR=\frac{1200}{300}=4:1
+\]
 
-**Step 1: Compression Ratio**
+\[
+\text{Saving}=\frac{1200-300}{1200}\times100=75\%
+\]
 
-$$  
-CR=\frac1000400  
-$$
+**Answer:** Compression ratio = 4:1; space saved = 75%.
 
-$$  
-\boxed  
-$$
+> [!note] Numerical caution
+> State whether the question asks for compression ratio, compressed-size percentage, or percentage space saved. They are different quantities.
 
-**Step 2: Space Saved**
+---
 
-$$  
-Saving%=\frac6001000\times100  
-$$
+# 9. Cryptography
 
-$$  
-=\frac6001000\times100  
-$$
+## 9.1 Definition
 
-$$  
-\boxed
+**Cryptography is the science of protecting information using mathematical techniques so that only authorised parties can access or verify it.**
+
+## 9.2 Important terms
+
+| Term | Meaning |
+|---|---|
+| Plaintext | Original readable information |
+| Ciphertext | Encrypted information |
+| Encryption | Converting plaintext into ciphertext |
+| Decryption | Recovering plaintext from ciphertext |
+| Key | Value used by a cryptographic algorithm |
+| Cipher | Algorithm used for encryption/decryption |
+
+```text
+SENDER                                          RECEIVER
+Plaintext                                       Plaintext
+   |                                                ^
+   v                                                |
+Encryption + key                                  Decryption + key
+   |                                                ^
+   v                                                |
+Ciphertext ------------- Network ------------------+
+```
+
+## 9.3 Security goals
+
+1. **Confidentiality:** Only authorised parties can read the information.
+2. **Integrity:** Unauthorised changes to information can be detected.
+3. **Authentication:** Verifies the identity of a party or the origin of data.
+4. **Non-repudiation:** Provides evidence supporting the origin or approval of a message, commonly through digital signatures and trusted key management.
+
+## 9.4 Symmetric-key cryptography
+
+**Definition:** Symmetric cryptography uses the same shared secret key for encryption and decryption.
+
+```text
+Plaintext --[Encrypt with secret key]--> Ciphertext
+Ciphertext --[Decrypt with same key]--> Plaintext
+```
+
+**Examples:** AES (modern standard); DES (historical and insecure for modern use).
+
+**Advantages**
+- Fast and efficient for large amounts of data.
+- Relatively low computational cost.
+
+**Limitations**
+- The secret key must be shared securely.
+- Key distribution and key management become difficult as the number of users grows.
+
+## 9.5 Asymmetric-key cryptography
+
+**Definition:** Asymmetric cryptography uses a mathematically related key pair: a public key and a private key. The public key may be shared; the private key must be kept secret.
+
+For **confidentiality**, the sender encrypts using the receiver's public key and the receiver decrypts using the receiver's private key.
+
+```text
+Sender: Plaintext --Encrypt with receiver's PUBLIC key--> Ciphertext
+Receiver: Ciphertext --Decrypt with receiver's PRIVATE key--> Plaintext
+```
+
+Examples: RSA and elliptic-curve cryptography (ECC-based schemes).
+
+**Advantages**
+- Public keys can be distributed openly.
+- Supports digital signatures and authenticated key establishment.
+
+**Limitations**
+- Generally slower than symmetric encryption for bulk data.
+- Public keys must be authenticated (for example, with certificates) to prevent impersonation.
+
+## 9.6 Symmetric vs asymmetric
+
+| Symmetric | Asymmetric |
+|---|---|
+| One shared secret key | Public/private key pair |
+| Same key encrypts and decrypts | Different related keys perform the operations |
+| Fast; suitable for bulk data | Generally slower; useful for key establishment/signatures |
+| Key must be shared securely | Public key can be distributed, but must be authenticated |
+| Example: AES | Example: RSA |
+
+## 9.7 Hashing
+
+A **cryptographic hash function** maps data of arbitrary length to a fixed-length digest. Secure hash functions are designed to make it computationally infeasible to recover the input or find two different inputs with the same digest.
+
+Examples: SHA-256, SHA-3.
+
+Uses: integrity checking, digital signatures and secure password-storage constructions (passwords should use dedicated password-hashing functions, not a fast general hash alone).
+
+> [!important] Hashing is not encryption
+> Hashing is one-way in normal use and does not use decryption to recover the original message.
+
+## 9.8 Digital signature
+
+A **digital signature** is a cryptographic value created using the signer's private key and verified using the corresponding public key. It supports message-origin authentication and integrity; it does not itself provide confidentiality.
+
+**Simplified working**
+1. The sender calculates a hash (digest) of the message.
+2. The sender signs the digest using the private key.
+3. The receiver uses the sender's authenticated public key to verify the signature.
+4. The receiver independently hashes the received message and checks that it matches the verified digest.
+
+```text
+SENDER: Message -> Hash -> Sign with PRIVATE key -> Signature
+                                      |
+                                  Send message + signature
+                                      |
+RECEIVER: Message -> Hash             |
+          Signature -> Verify with PUBLIC key
+                    Compare the digest results
+```
+
+## 9.9 Hybrid cryptography
+
+Modern secure communication combines both approaches:
+- Asymmetric cryptography authenticates parties and helps establish shared session keys.
+- Symmetric cryptography encrypts the bulk data efficiently.
+
+This combination is used in secure protocols such as TLS.
+
+## 9.10 Classical cipher: Caesar cipher (short-answer level)
+
+A Caesar cipher shifts each alphabet letter by a fixed number of positions.
+
+\[
+E(x)=(x+k)\bmod26
+\]
+
+\[
+D(x)=(x-k)\bmod26
+\]
+
+where `x` is the letter position (`A=0` to `Z=25`) and `k` is the shift.
+
+Example, shift `k=3`:
+
+`HELLO -> KHOOR`
+
+**Substitution** replaces symbols; **transposition** rearranges symbol positions.
+
+---
+
+# 10. TCP – Window Management
+
+## 10.1 Definition
+
+**TCP window management controls how much data a sender may have transmitted but not yet acknowledged.** TCP uses a sliding-window mechanism to provide receiver flow control and to keep data in transit efficiently.
+
+TCP is **byte-oriented**: sequence numbers count bytes, not segments.
+
+## 10.2 Sequence and acknowledgement numbers
+
+- Each byte of TCP data has a sequence number.
+- TCP acknowledgements are cumulative.
+- An ACK number `X` means: all bytes before `X` have been received in order; byte `X` is expected next.
+- SYN and FIN each consume one sequence-number position.
+
+Example: If bytes 1000–1999 have been received in order, the receiver sends `ACK = 2000`.
+
+## 10.3 Sliding-window concept
+
+The sender can transmit multiple bytes before waiting for an acknowledgement. As acknowledgements arrive, the left edge of the permitted sending range advances (slides), allowing new data to be sent.
+
+```text
+Example sequence space (illustrative units):
+
+Before ACK:
+[ 1 ][ 2 ][ 3 ][ 4 ]  5   6   7
+  <---- send window ---->
+
+After ACK for unit 1:
+  1  [ 2 ][ 3 ][ 4 ][ 5 ]  6   7
+      <---- new window ---->
+```
+
+In actual TCP, the window is measured in **bytes**, not segment numbers.
+
+## 10.4 Receiver window (`rwnd`)
+
+The **receiver window** is the amount of receive-buffer space advertised by the receiver in the TCP Window field. It provides **flow control** and prevents the sender from overwhelming the receiver.
+
+## 10.5 Congestion window (`cwnd`)
+
+The **congestion window** is maintained by the sender's congestion-control algorithm. It limits outstanding data according to the estimated condition of the network.
+
+- `rwnd` protects the receiver.
+- `cwnd` protects the network from excessive sending.
+
+The maximum amount of outstanding data is limited by:
+
+\[
+\boxed{\text{Effective sending limit}=\min(rwnd,cwnd)}
+\]
+
+The **additional new data currently allowed** is this limit minus data already outstanding (not yet acknowledged), with a minimum of zero.
+
+### Solved example
+
+Given:
+
+\[
+rwnd=12,000\text{ bytes},\quad cwnd=8,000\text{ bytes}
+\]
+
+\[
+\min(12,000,8,000)=8,000\text{ bytes}
+\]
+
+So at most 8,000 bytes may be outstanding. If 3,000 bytes are already outstanding, at most 5,000 more bytes may be sent (assuming no other limit applies).
+
+## 10.6 TCP Window field and window scaling
+
+- TCP's advertised Window field is **16 bits**.
+- Without window scaling, the largest value is `2^16 - 1 = 65,535` bytes.
+- The Window Scale option extends the receive-window range for high-bandwidth, high-delay networks.
+- Window scaling is negotiated during connection establishment; both endpoints must offer it in their SYN segments for scaling to be used.
+- The scale shift is at most **14**.
+
+Formula:
+
+\[
+\boxed{\text{Effective advertised window}=\text{16-bit field}\times2^n}
+\]
+
+where `n` is the negotiated shift count (0 to 14).
+
+**Solved example:** Window field = 10,000; shift count `n=3`.
+
+\[
+10,000\times2^3=10,000\times8=80,000\text{ bytes}
+\]
+
+## 10.7 Zero-window condition and persist probing
+
+A **zero window** occurs when the receiver has no available buffer space and advertises a window of zero.
+
+- The sender stops sending normal new data.
+- TCP uses a **persist timer** and window probes so that the sender can discover when the receiver's window becomes non-zero.
+- This prevents a lost window-update notification from leaving the connection blocked indefinitely.
+
+```text
+SENDER                                  RECEIVER
+   | ----------- DATA ------------------> |
+   | <-------- ACK, Window = 0 ---------- |
+   |                                      | Buffer full
+   |     Stop normal new data             |
+   | ----------- Window probe ----------> |
+   | <-------- ACK, Window > 0 ---------- |
+   | ----------- Resume data ------------>|
+```
+
+## 10.8 Silly Window Syndrome (SWS)
+
+**Silly Window Syndrome is an inefficiency in which very small amounts of data or very small receiver-window increases lead to many small TCP transmissions.** This wastes bandwidth on headers and processing rather than useful data.
+
+### Causes
+- Sender repeatedly sends tiny segments.
+- Receiver repeatedly advertises tiny increases in available buffer space.
+
+### Solutions
+
+**A. Nagle's algorithm (sender side):** Buffers small outgoing writes when data is already unacknowledged. It sends when the outstanding data is acknowledged or enough data has accumulated for a larger segment (subject to the algorithm's conditions).
+
+**B. Clark's solution (receiver side):** Avoids advertising very small window increases. The receiver waits until it has enough space to advertise a meaningful window increase, commonly a full-sized segment or a substantial fraction of the receive buffer.
+
+| Nagle's algorithm | Clark's solution |
+|---|---|
+| Sender-side technique | Receiver-side technique |
+| Reduces tiny outgoing segments | Avoids tiny window advertisements |
+| Buffers small writes in appropriate conditions | Delays small window updates |
+
+## 10.9 Flow control vs congestion control
+
+| Flow control | Congestion control |
+|---|---|
+| Protects the receiver | Protects the network |
+| Based on receiver buffer capacity | Based on network congestion conditions |
+| TCP mechanism: `rwnd` | TCP mechanism: `cwnd` |
+
+## 10.10 Bandwidth-delay product (BDP)
+
+The **bandwidth-delay product** estimates the amount of data that can be in transit on a link during one round-trip time. A sufficiently large TCP window is needed to fully utilise a high-bandwidth, long-delay path.
+
+\[
+\boxed{BDP=Bandwidth\times RTT}
+\]
+
+Use consistent units. If the result is in bits, divide by 8 to convert to bytes.
+
+**Solved example:** Link bandwidth = 10 Mbps; RTT = 100 ms.
+
+\[
+10\text{ Mbps}=10,000,000\text{ bits/s},\quad RTT=0.1\text{ s}
+\]
+
+\[
+BDP=10,000,000\times0.1=1,000,000\text{ bits}
+\]
+
+\[
+BDP=\frac{1,000,000}{8}=125,000\text{ bytes}
+\]
+
+**Answer:** BDP = 1,000,000 bits = 125,000 bytes.
+
+---
+
+# 11. Important Comparison Tables
+
+## 11.1 Transport Layer vs Session Layer
+
+| Transport Layer | Session Layer |
+|---|---|
+| OSI Layer 4 | OSI Layer 5 |
+| Process-to-process delivery | Session/dialog management |
+| Uses port numbers | Manages logical sessions |
+| Segmentation, reassembly, flow/error control | Dialog control, token management, checkpoints |
+
+## 11.2 Session Layer vs Presentation Layer
+
+| Session Layer | Presentation Layer |
+|---|---|
+| OSI Layer 5 | OSI Layer 6 |
+| Establishes/manages sessions | Represents and translates data |
+| Dialog and token control | Formatting and serialization |
+| Synchronization/checkpoints | Compression and encryption/decryption |
+
+## 11.3 Lossless vs lossy compression
+
+| Lossless | Lossy |
+|---|---|
+| No information lost | Some information discarded |
+| Exact reconstruction | Exact reconstruction impossible |
+| RLE, Huffman, LZW | JPEG, MP3, MPEG |
+
+## 11.4 Symmetric vs asymmetric cryptography
+
+| Symmetric | Asymmetric |
+|---|---|
+| One shared secret key | Public/private key pair |
+| Same secret key used at both ends | Different related keys used for the operations |
+| Fast; good for bulk data | Generally slower; useful for signatures/key establishment |
+| Example: AES | Example: RSA |
+
+## 11.5 TCP connection establishment vs release
+
+| Establishment | Release |
+|---|---|
+| Opens connection | Closes connection |
+| SYN, SYN-ACK, ACK | FIN/ACK exchanges |
+| Synchronises initial sequence numbers | Closes the two data directions |
+
+---
+
+# 12. Examination Questions
+
+## 12.1 Important long-answer questions (5–10 marks)
+
+1. Explain the Transport Layer and discuss its design issues.
+2. Explain TCP connection establishment using the three-way handshake with a labelled diagram.
+3. Explain TCP connection termination and the purpose of TIME-WAIT.
+4. Explain the Session Layer and its design issues: dialog control, token management and synchronization.
+5. Define RPC and explain its architecture and working with a diagram.
+6. Explain the Presentation Layer and its design issues.
+7. Explain lossless and lossy data compression techniques with examples.
+8. Explain Huffman coding or RLE with a suitable example.
+9. Explain cryptography and compare symmetric-key and asymmetric-key techniques.
+10. Explain hashing and digital signatures and distinguish them from encryption.
+11. Explain TCP window management and the sliding-window mechanism.
+12. Explain `rwnd`, `cwnd`, zero-window handling and TCP window scaling.
+13. Explain Silly Window Syndrome and the solutions proposed by Nagle and Clark.
+
+## 12.2 Important short-answer questions (2–3 marks)
+
+1. Define Transport Layer and state its functions.
+2. What is a port number?
+3. Differentiate TCP and UDP.
+4. What is multiplexing and demultiplexing?
+5. What is a three-way handshake?
+6. What is the purpose of FIN and ACK?
+7. What is TIME-WAIT?
+8. Define Session Layer.
+9. What is dialog control? Name its two modes.
+10. What is token management?
+11. What is a synchronization point/checkpoint?
+12. Define RPC.
+13. What are client stub and server stub?
+14. Define marshalling and unmarshalling.
+15. State the functions of Presentation Layer.
+16. Differentiate lossless and lossy compression.
+17. What is RLE? Give an example.
+18. What is Huffman coding?
+19. Define plaintext and ciphertext.
+20. Differentiate encryption and hashing.
+21. What is a digital signature?
+22. Define TCP sliding window.
+23. Differentiate `rwnd` and `cwnd`.
+24. What is a zero window?
+25. What is Silly Window Syndrome?
+26. State the purpose of Nagle's algorithm and Clark's solution.
+
+## 12.3 Numerical/problem practice
+
+1. Calculate compression ratio and percentage space saved from original and compressed sizes.
+2. Encode a string using Run-Length Encoding and calculate the symbol-count compression ratio.
+3. Construct a small Huffman tree from given symbol frequencies and calculate average code length.
+4. Encrypt/decrypt a word using Caesar cipher for a given shift.
+5. Find the effective TCP sending limit from given `rwnd` and `cwnd` values.
+6. Calculate a scaled receive window from a 16-bit field and shift count.
+7. Calculate BDP from link bandwidth and RTT; convert bits to bytes.
+
+---
+
+# 13. Diagrams to Practise
+
+- [ ] OSI stack showing Transport (Layer 4), Session (Layer 5) and Presentation (Layer 6).
+- [ ] TCP three-way handshake with SYN, SYN-ACK, ACK and sequence/acknowledgement values.
+- [ ] TCP normal connection termination with FIN/ACK exchanges and TIME-WAIT.
+- [ ] Session Layer dialog control and checkpoint example.
+- [ ] RPC architecture showing client application, client stub, server stub and server procedure.
+- [ ] Compression/decompression flow.
+- [ ] Encryption/decryption flow.
+- [ ] TCP sliding window before and after acknowledgement.
+- [ ] TCP zero-window/persist-probe sequence.
+
+---
+
+# 14. Last-Minute Revision Sheet
+
+## Definitions
+
+- **Transport Layer:** OSI Layer 4; process-to-process, end-to-end communication.
+- **Connection management:** Establishment, maintenance and release of a transport connection.
+- **Session Layer:** OSI Layer 5; manages application sessions, dialog and synchronisation.
+- **RPC:** A call-like mechanism for requesting a procedure on a remote machine.
+- **Marshalling:** Packing parameters/results into a transferable representation.
+- **Presentation Layer:** OSI Layer 6; data representation, translation, compression and encryption.
+- **Lossless compression:** Compression with exact reconstruction.
+- **Lossy compression:** Compression that permanently discards some information.
+- **Cryptography:** Mathematical techniques for protecting or verifying information.
+- **TCP window management:** Controls how much data may be outstanding before acknowledgement.
+
+## Facts and values
+
+| Fact | Value |
+|---|---|
+| Transport Layer | OSI Layer 4 |
+| Session Layer | OSI Layer 5 |
+| Presentation Layer | OSI Layer 6 |
+| TCP sequence number | 32 bits |
+| TCP acknowledgement number | 32 bits |
+| TCP Window field | 16 bits |
+| Maximum unscaled advertised window | 65,535 bytes |
+| Window Scale shift | 0–14 |
+| TCP minimum header | 20 bytes |
+| TCP maximum header | 60 bytes |
+| Normal TCP establishment | Three-way handshake |
+| Normal graceful TCP close | FIN/ACK exchange, commonly four segments |
+| TIME-WAIT | Traditionally 2 × MSL |
+
+## Full forms
+
+| Short form | Full form |
+|---|---|
+| TCP | Transmission Control Protocol |
+| UDP | User Datagram Protocol |
+| RPC | Remote Procedure Call |
+| RLE | Run-Length Encoding |
+| LZW | Lempel–Ziv–Welch |
+| AES | Advanced Encryption Standard |
+| DES | Data Encryption Standard |
+| RSA | Rivest–Shamir–Adleman |
+| SHA | Secure Hash Algorithm |
+| RTT | Round-Trip Time |
+| BDP | Bandwidth-Delay Product |
+| `rwnd` | Receiver Window |
+| `cwnd` | Congestion Window |
+| MSL | Maximum Segment Lifetime |
+
+## Formulas
+
+\[
+CR=\frac{\text{Original size}}{\text{Compressed size}}
+\]
+
+\[
+\text{Saving (\%)}=\frac{\text{Original}-\text{Compressed}}{\text{Original}}\times100
+\]
+
+\[
+\text{Effective outstanding-data limit}=\min(rwnd,cwnd)
+\]
+
+\[
+\text{Scaled receive window}=\text{Window field}\times2^n
+\]
+
+\[
+BDP=Bandwidth\times RTT
+\]
+
+\[
+E(x)=(x+k)\bmod26,\qquad D(x)=(x-k)\bmod26
+\]
+
+## Protocols, techniques and algorithms
+
+- **TCP:** Reliable, connection-oriented, byte-stream transport.
+- **UDP:** Connectionless datagram transport.
+- **Three-way handshake:** SYN → SYN-ACK → ACK.
+- **Normal close:** FIN → ACK → FIN → ACK (segments may be combined).
+- **Lossless compression:** RLE, Huffman, LZW.
+- **Lossy compression:** JPEG, MP3, MPEG.
+- **Symmetric cryptography:** AES.
+- **Asymmetric cryptography:** RSA, ECC-based schemes.
+- **Hashing:** SHA-256, SHA-3.
+- **SWS solutions:** Nagle's algorithm (sender), Clark's solution (receiver).
+
+## Key differences to remember
+
+- TCP vs UDP: reliable connection-oriented byte stream vs connectionless datagrams.
+- Transport vs Session: process delivery vs session/dialog management.
+- Session vs Presentation: session control vs data representation.
+- Lossless vs lossy: exact recovery vs permanent information loss.
+- Symmetric vs asymmetric: shared secret key vs public/private key pair.
+- `rwnd` vs `cwnd`: protects receiver vs controls network congestion.
+- Nagle vs Clark: reduces tiny sends at sender vs avoids tiny window advertisements at receiver.
+
+---
+
+# References for technical verification
+
+- [RFC 9293 – Transmission Control Protocol (TCP)](https://www.rfc-editor.org/rfc/rfc9293.html) – TCP sequence numbers, acknowledgements, connection establishment and termination.
+- [RFC 7323 – TCP Extensions for High Performance](https://www.rfc-editor.org/rfc/rfc7323.html) – TCP Window Scale option and its negotiation/limits.
