@@ -413,11 +413,17 @@ One valid assignment is A=`0`, C=`10`, B=`11` (left/right labels can be swapped 
 
 Weighted bits = `(5 × 1) + (2 × 2) + (1 × 2) = 11` bits for 8 symbols.
 
-Average code length:
+**Average Code Length:**
 
-\[
-L_{avg}=\frac{11}{8}=1.375\text{ bits/symbol}
-\]
+L_avg = Total Encoded Bits / Total Symbols
+
+$$
+L_{avg} = \frac{11}{8}
+$$
+
+$$
+\boxed{L_{avg} = 1.375\text{ bits/symbol}}
+$$
 
 ### C. LZW (Lempel–Ziv–Welch)
 
