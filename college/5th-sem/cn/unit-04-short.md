@@ -614,15 +614,26 @@ This combination is used in secure protocols such as TLS.
 
 ## 9.10 Classical cipher: Caesar cipher (short-answer level)
 
-A Caesar cipher shifts each alphabet letter by a fixed number of positions.
+A **Caesar cipher** shifts each alphabet letter by a fixed number of positions.
 
-\[
+**Encryption Formula:**
+
+$$
 E(x)=(x+k)\bmod26
-\]
+$$
 
-\[
+**Decryption Formula:**
+
+$$
 D(x)=(x-k)\bmod26
-\]
+$$
+
+Where:
+- `x` = Numerical position of the alphabet letter (A = 0, B = 1, ..., Z = 25).
+- `k` = Fixed shift key.
+- `E(x)` = Encrypted letter position.
+- `D(x)` = Decrypted letter position.
+- `mod 26` = Wraps the result within the 26-letter English alphabet.
 
 where `x` is the letter position (`A=0` to `Z=25`) and `k` is the shift.
 
@@ -682,9 +693,14 @@ The **congestion window** is maintained by the sender's congestion-control algor
 
 The maximum amount of outstanding data is limited by:
 
-\[
-\boxed{\text{Effective sending limit}=\min(rwnd,cwnd)}
-\]
+$$
+\boxed{\text{Effective Sending Limit}=\min(rwnd,cwnd)}
+$$
+
+Where:
+- `rwnd` = Receiver Window (controls flow control).
+- `cwnd` = Congestion Window (controls congestion).
+- `min()` = Selects the smaller of the two values.
 
 The **additional new data currently allowed** is this limit minus data already outstanding (not yet acknowledged), with a minimum of zero.
 
