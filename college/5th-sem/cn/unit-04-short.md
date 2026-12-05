@@ -762,31 +762,73 @@ SENDER                                  RECEIVER
 | Based on receiver buffer capacity | Based on network congestion conditions |
 | TCP mechanism: `rwnd` | TCP mechanism: `cwnd` |
 
-## 10.10 Bandwidth-delay product (BDP)
+---
 
-The **bandwidth-delay product** estimates the amount of data that can be in transit on a link during one round-trip time. A sufficiently large TCP window is needed to fully utilise a high-bandwidth, long-delay path.
+## 10.10 Bandwidth-Delay Product (BDP)
 
-\[
-\boxed{BDP=Bandwidth\times RTT}
-\]
+**Definition:** The Bandwidth-Delay Product (BDP) is the amount of data that can be in transit on a network link during one Round-Trip Time (RTT).
 
-Use consistent units. If the result is in bits, divide by 8 to convert to bytes.
+It helps determine the TCP window size required to utilise a high-bandwidth, long-delay network efficiently.
 
-**Solved example:** Link bandwidth = 10 Mbps; RTT = 100 ms.
+### Formula
 
-\[
-10\text{ Mbps}=10,000,000\text{ bits/s},\quad RTT=0.1\text{ s}
-\]
+**BDP = Bandwidth × RTT**
 
-\[
-BDP=10,000,000\times0.1=1,000,000\text{ bits}
-\]
+Where:
+- Bandwidth = Data transmission capacity (bits/second).
+- RTT = Round-Trip Time (seconds).
+- BDP = Amount of data in transit (bits).
 
-\[
-BDP=\frac{1,000,000}{8}=125,000\text{ bytes}
-\]
+**Unit Conversion:**
 
-**Answer:** BDP = 1,000,000 bits = 125,000 bytes.
+Bytes = Bits / 8
+
+### Solved Example
+
+**Given:**
+- Bandwidth = 10 Mbps
+- RTT = 100 ms
+
+**Step 1: Convert units**
+
+10 Mbps = 10,000,000 bits/second
+
+100 ms = 0.1 seconds
+
+**Step 2: Apply the formula**
+
+BDP = Bandwidth × RTT
+
+BDP = 10,000,000 × 0.1
+
+BDP = 1,000,000 bits
+
+**Step 3: Convert bits into bytes**
+
+BDP = 1,000,000 / 8
+
+BDP = 125,000 bytes
+
+**Final Answer:**
+
+BDP = 1,000,000 bits = 125,000 bytes.
+
+### Importance of BDP in TCP
+
+1. Helps determine the required TCP window size.
+2. Improves network bandwidth utilisation.
+3. Explains why high-bandwidth, long-delay networks need larger TCP windows.
+4. Helps prevent underutilisation of network bandwidth.
+
+### Important Points
+
+- Higher bandwidth increases BDP.
+- Higher RTT increases BDP.
+- A larger BDP generally requires a larger TCP window.
+- TCP Window Scaling supports windows larger than 65,535 bytes.
+- Always use consistent units in calculations.
+
+**Remember:** BDP = Bandwidth × RTT = Amount of data in transit during one round trip.
 
 ---
 
